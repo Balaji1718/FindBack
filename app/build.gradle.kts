@@ -9,6 +9,14 @@ android {
     namespace = "com.balaji.findback"
     compileSdk = 36
 
+    // Load local.properties
+    val localProperties = Properties()
+    val localPropertiesFile = rootProject.file("local.properties")
+
+    if (localPropertiesFile.exists()) {
+        localProperties.load(localPropertiesFile.inputStream())
+    }
+
     defaultConfig {
         applicationId = "com.balaji.findback"
         minSdk = 24
@@ -17,14 +25,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Load local.properties
-        val localProperties = Properties()
-        val localPropertiesFile = rootProject.file("local.properties")
-
-        if (localPropertiesFile.exists()) {
-            localProperties.load(localPropertiesFile.inputStream())
-        }
 
         // API Keys from local.properties
         buildConfigField(
@@ -57,10 +57,9 @@ android {
         create("release") {
             storeFile = file("findback-key.jks")
 
-            // Replace with your actual values
-            storePassword = "1810@Google"
+            storePassword = localProperties.getProperty("STORE_PASSWORD") ?: ""
             keyAlias = "findback"
-            keyPassword = "1810@Google"
+            keyPassword = localProperties.getProperty("KEY_PASSWORD") ?: ""
         }
     }
 
