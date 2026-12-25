@@ -8,25 +8,24 @@ admin.initializeApp();
 exports.onClaimCreated = functions.firestore
     .document("claims/{claimId}")
     .onCreate(async (snap, context) => {
+      const claim = snap.data();
+      const ownerId = claim.ownerId;
 
-        const claim = snap.data();
-        const ownerId = claim.ownerId;
+      const userDoc = await admin.firestore()
+          .collection("users")
+          .doc(ownerId)
+          .get();
 
-        const userDoc = await admin.firestore()
-            .collection("users")
-            .doc(ownerId)
-            .get();
+      const token = userDoc.data().fcmToken;
 
-        const token = userDoc.data().fcmToken;
+      const payload = {
+        notification: {
+          title: "New Claim Request",
+          body: "Someone requested your item",
+        },
+      };
 
-        const payload = {
-            notification: {
-                title: "New Claim Request",
-                body: "Someone requested your item"
-            }
-        };
-
-        return admin.messaging().sendToDevice(token, payload);
+      return admin.messaging().sendToDevice(token, payload);
     });
 
 
@@ -34,32 +33,30 @@ exports.onClaimCreated = functions.firestore
 exports.onClaimApproved = functions.firestore
     .document("claims/{claimId}")
     .onUpdate(async (change, context) => {
+      const before = change.before.data();
+      const after = change.after.data();
 
-        const before = change.before.data();
-        const after = change.after.data();
+      if (before.status !== "APPROVED" && after.status === "APPROVED") {
+        const claimantId = after.claimantId;
 
-        if (before.status !== "APPROVED" && after.status === "APPROVED") {
+        const userDoc = await admin.firestore()
+            .collection("users")
+            .doc(claimantId)
+            .get();
 
-            const claimantId = after.claimantId;
+        const token = userDoc.data().fcmToken;
 
-            const userDoc = await admin.firestore()
-                .collection("users")
-                .doc(claimantId)
-                .get();
+        const payload = {
+          notification: {
+            title: "Claim Approved",
+            body: "Your claim has been approved",
+          },
+        };
 
-            const token = userDoc.data().fcmToken;
+        return admin.messaging().sendToDevice(token, payload);
+      }
 
-            const payload = {
-                notification: {
-                    title: "Claim Approved",
-                    body: "Your claim has been approved"
-                }
-            };
-
-            return admin.messaging().sendToDevice(token, payload);
-        }
-
-        return null;
+      return null;
     });
 
 
@@ -67,30 +64,28 @@ exports.onClaimApproved = functions.firestore
 exports.onItemReturned = functions.firestore
     .document("items/{itemId}")
     .onUpdate(async (change, context) => {
+      const before = change.before.data();
+      const after = change.after.data();
 
-        const before = change.before.data();
-        const after = change.after.data();
+      if (before.status !== "RETURNED" && after.status === "RETURNED") {
+        const claimantId = after.claimantId;
 
-        if (before.status !== "RETURNED" && after.status === "RETURNED") {
+        const userDoc = await admin.firestore()
+            .collection("users")
+            .doc(claimantId)
+            .get();
 
-            const claimantId = after.claimantId;
+        const token = userDoc.data().fcmToken;
 
-            const userDoc = await admin.firestore()
-                .collection("users")
-                .doc(claimantId)
-                .get();
+        const payload = {
+          notification: {
+            title: "Item Returned",
+            body: "Your item has been returned",
+          },
+        };
 
-            const token = userDoc.data().fcmToken;
+        return admin.messaging().sendToDevice(token, payload);
+      }
 
-            const payload = {
-                notification: {
-                    title: "Item Returned",
-                    body: "Your item has been returned"
-                }
-            };
-
-            return admin.messaging().sendToDevice(token, payload);
-        }
-
-        return null;
+      return null;
     });
